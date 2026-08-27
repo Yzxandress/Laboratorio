@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Pets | Enterprise Suite</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Sidebar Navegación Lateral -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-paw"></i> K-Pets Enterprise
+        </div>
+        <ul class="sidebar-menu">
+            <li class="menu-item active" onclick="switchSection('dashboard', this)">
+                <i class="fa-solid fa-chart-line"></i> Dashboard
+            </li>
+            <li class="menu-item" onclick="switchSection('citas', this)">
+                <i class="fa-solid fa-calendar-days"></i> Citas (Fresha)
+            </li>
+            <li class="menu-item" onclick="switchSection('expedientes', this)">
+                <i class="fa-solid fa-folder-open"></i> Historial (Airtable)
+            </li>
+            <li class="menu-item" onclick="switchSection('inventario', this)">
+                <i class="fa-solid fa-boxes-stacked"></i> Inventario
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Área Principal de Trabajo -->
+    <div class="main-wrapper">
+        <header class="top-bar">
+            <h2>Panel de Control General</h2>
+            <div>
+                <button class="btn-secondary" onclick="exportCSV()"><i class="fa-solid fa-download"></i> Reporte CSV</button>
+                <button class="btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Triaje Rápido</button>
+            </div>
+        </header>
+
+        <div id="toast" class="toast"></div>
+
+        <main class="content-body">
+            <!-- SECCIÓN 1: DASHBOARD -->
+            <section id="section-dashboard" class="tab-section" style="display: block;">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <p>Total Citas Registradas</p>
+                        <h3 id="kpi-citas-count">0</h3>
+                    </div>
+                    <div class="kpi-card">
+                        <p>Expedientes Clínicos</p>
+                        <h3 id="kpi-exp-count">0</h3>
+                    </div>
+                    <div class="kpi-card">
+                        <p>Alertas de Farmacia (< 10)</p>
+                        <h3 id="kpi-inv-count" style="color:var(--danger)">0</h3>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Distribución de Servicios Médicos</h3>
+                    <div class="bar-chart" id="chart-bars"></div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 2: CITAS (FRESHA) -->
+            <section id="section-citas" class="tab-section" style="display: none;">
+                <div class="panel-grid">
+                    <form id="form-cita" class="card-form">
+                        <h3><i class="fa-solid fa-calendar-plus"></i> Programar Cita</h3>
+                        <label>Cliente / Propietario:</label>
+                        <input type="text" id="cita-cliente" required placeholder="Nombre completo">
+                        
+                        <label>Mascota:</label>
+                        <input type="text" id="cita-mascota" required placeholder="Nombre mascota">
+                        
+                        <label>Servicio:</label>
+                        <select id="cita-servicio">
+                            <option value="Consulta Médica">Consulta Médica</option>
+                            <option value="Cirugía Menor">Cirugía Menor</option>
+                            <option value="Vacunación">Vacunación</option>
+                            <option value="Estética Animal">Estética Animal</option>
+                        </select>
+
+                        <div class="form-row">
+                            <div>
+                                <label>Fecha:</label>
+                                <input type="date" id="cita-fecha" required>
+                            </div>
+                            <div>
+                                <label>Hora:</label>
+                                <select id="cita-hora">
+                                    <option value="08:00">08:00 AM</option>
+                                    <option value="09:00">09:00 AM</option>
+                                    <option value="10:00">10:00 AM</option>
+                                    <option value="11:00">11:00 AM</option>
+                                    <option value="14:00">02:00 PM</option>
+                                    <option value="15:00">03:00 PM</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="margin-top:15px;">Agendar Cita</button>
+                    </form>
+
+                    <div class="card-table">
+                        <div class="table-header-tools">
+                            <h3>Agenda de Citas Activas</h3>
+                            <input type="text" id="search-citas" onkeyup="filterTable('citas')" placeholder="Buscar cita..." class="search-input">
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha / Hora</th>
+                                    <th>Cliente</th>
+                                    <th>Mascota</th>
+                                    <th>Servicio</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-citas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 3: EXPEDIENTES (AIRTABLE) -->
+            <section id="section-expedientes" class="tab-section" style="display: none;">
+                <div class="panel-grid">
+                    <form id="form-expediente" class="card-form">
+                        <h3><i class="fa-solid fa-notes-medical"></i> Nuevo Expediente</h3>
+                        <label>ID Expediente:</label>
+                        <input type="text" id="exp-id" required placeholder="Ej: KPET-001">
+
+                        <label>Nombre Mascota:</label>
+                        <input type="text" id="exp-nombre" required placeholder="Nombre">
+
+                        <label>Especie / Raza:</label>
+                        <input type="text" id="exp-raza" required placeholder="Ej: Canino / Poodle">
+
+                        <label>Propietario:</label>
+                        <input type="text" id="exp-dueno" required placeholder="Nombre dueño">
+
+                        <label>Diagnóstico / Historial:</label>
+                        <textarea id="exp-diag" rows="3" required placeholder="Observaciones clínicas..."></textarea>
+
+                        <button type="submit" class="btn btn-primary" style="margin-top:15px;">Guardar Expediente</button>
+                    </form>
+
+                    <div class="card-table">
+                        <div class="table-header-tools">
+                            <h3>Historial Clínico</h3>
+                            <div style="display:flex; gap:10px;">
+                                <input type="text" id="search-expedientes" onkeyup="filterTable('expedientes')" placeholder="Buscar expediente..." class="search-input">
+                                <button class="btn-secondary" onclick="window.print()"><i class="fa-solid fa-print"></i></button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Mascota</th>
+                                    <th>Especie / Raza</th>
+                                    <th>Propietario</th>
+                                    <th>Diagnóstico</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-expedientes"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 4: INVENTARIO -->
+            <section id="section-inventario" class="tab-section" style="display: none;">
+                <div class="panel-grid">
+                    <form id="form-inventario" class="card-form">
+                        <h3><i class="fa-solid fa-box-archive"></i> Registrar Insumo</h3>
+                        <label>Código SKU:</label>
+                        <input type="text" id="inv-codigo" required placeholder="Ej: MED-101">
+
+                        <label>Descripción Insumo:</label>
+                        <input type="text" id="inv-nombre" required placeholder="Nombre producto">
+
+                        <label>Cantidad en Stock:</label>
+                        <input type="number" id="inv-stock" min="0" required placeholder="0">
+
+                        <button type="submit" class="btn btn-primary" style="margin-top:15px;">Añadir a Bodega</button>
+                    </form>
+
+                    <div class="card-table">
+                        <div class="table-header-tools">
+                            <h3>Existencias en Bodega</h3>
+                            <input type="text" id="search-inventario" onkeyup="filterTable('inventario')" placeholder="Buscar insumo..." class="search-input">
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Producto</th>
+                                    <th>Stock</th>
+                                    <th>Estado</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-inventario"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Interactivo de Triaje Rápido -->
+    <div class="modal-overlay" id="modal-triaje">
+        <div class="modal-content">
+            <h3>Ingreso Rápido de Triaje</h3>
+            <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:15px;">Registre atención inmediata a emergencias.</p>
+            <form id="form-triaje">
+                <input type="text" id="triaje-mascota" placeholder="Nombre Mascota" required style="width:100%; padding:8px; margin-bottom:10px;">
+                <input type="text" id="triaje-dueno" placeholder="Propietario" required style="width:100%; padding:8px; margin-bottom:10px;">
+                <input type="text" id="triaje-motivo" placeholder="Motivo de Urgencia" required style="width:100%; padding:8px; margin-bottom:15px;">
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn-primary" style="padding:8px 16px;">Ingresar Urgencia</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/export.js"></script>
+    <script src="js/chart.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
